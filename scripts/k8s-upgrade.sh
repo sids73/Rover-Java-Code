@@ -326,6 +326,14 @@ chmod 700 "$dir"
 mv "$snap" "$dir/etcd-snapshot.db"
 test -s "$dir/etcd-snapshot.db"
 tar -C /etc -czf "$dir/etc-kubernetes.tgz" --exclude=kubernetes/tmp kubernetes
+# Extra files so this folder also works with k8s-restore-control-plane.sh
+export KUBECONFIG=/etc/kubernetes/admin.conf
+kubectl -n kube-system get cm kubeadm-config -o jsonpath='{.data.ClusterConfiguration}' > "$dir/kubeadm-cluster-config.yaml"
+kubectl -n kube-system get cm kubelet-config -o jsonpath='{.data.kubelet}' > "$dir/kubelet-config.yaml"
+cp /etc/containerd/config.toml "$dir/containerd-config.toml"
+cd "$dir"
+chmod 600 ./*
+sha256sum etcd-snapshot.db etc-kubernetes.tgz kubeadm-cluster-config.yaml kubelet-config.yaml containerd-config.toml > SHA256SUMS
 du -sh "$dir"/*
 EOF
   [ "$DRY_RUN" = 1 ] || BACKUP_DIR="$dir"
